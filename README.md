@@ -22,6 +22,10 @@ Een eenvoudige, Nederlandstalige app om je slimme apparaten thuis te bedienen.
 | **SolarEdge** | API-sleutel + site uit het SolarEdge-monitoringportaal. Toont huidig vermogen en opbrengst vandaag / maand / totaal (max. 1×/5 min) |
 | Demo | Gesimuleerde apparaten om de app te proberen |
 
+## Handleiding
+Lees **[HANDLEIDING.md](HANDLEIDING.md)** voor stap-voor-stapuitleg over het installeren van de app
+en het toevoegen en koppelen van apparaten (Hue, Govee, SolarEdge, Home Assistant, Shelly, Tasmota…).
+
 ## Installeren
 1. Download `Thuis.apk` bij **Releases** (of als artifact van de laatste Actions-run).
 2. Open het bestand op je Android-telefoon (Android 8.0 of nieuwer) en sta "Installeren uit onbekende bronnen" toe.

@@ -1,5 +1,20 @@
 package nl.thuis.domotica.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,40 +58,63 @@ import nl.thuis.domotica.DeviceKind
 import nl.thuis.domotica.HomeViewModel
 import nl.thuis.domotica.Scene
 
+private val sceneColors = listOf(
+    0xFF5B6CF0 to 0xFF9A6BFF, 0xFFFF8A4C to 0xFFFFC14D, 0xFF1FA38A to 0xFF67D38C,
+    0xFFE0457B to 0xFFFF8FA3, 0xFF2D8CFF to 0xFF5AD1FF, 0xFF6D4C41 to 0xFFB08968,
+)
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ScenesScreen(vm: HomeViewModel, modifier: Modifier) {
     var editing by remember { mutableStateOf<Scene?>(null) }
     var creating by remember { mutableStateOf(false) }
 
-    Box(modifier.fillMaxSize()) {
-        LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            if (vm.scenes.isEmpty()) item {
-                Text("Met een scène zet je met één tik meerdere apparaten tegelijk aan of uit.", Modifier.padding(8.dp))
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(158.dp),
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Met één tik", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Scènes", style = MaterialTheme.typography.displaySmall)
+                }
+                FilledIconButton(onClick = { creating = true }, modifier = Modifier.size(48.dp)) { Icon(Icons.Filled.Add, "Scène toevoegen") }
             }
-            items(vm.scenes, key = { it.id }) { s ->
-                Card(Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary)
-                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                            Text(s.name, style = MaterialTheme.typography.titleMedium)
-                            val on = s.actions.count { it.value }
-                            val off = s.actions.size - on
-                            Text("$on aan · $off uit", style = MaterialTheme.typography.bodySmall)
-                        }
-                        IconButton(onClick = { editing = s }) { Icon(Icons.Filled.Edit, "Bewerken") }
-                        Button(onClick = { vm.runScene(s) }) { Text("Start") }
-                    }
+        }
+        if (vm.scenes.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+            Text(
+                "Met een scène zet je met één tik meerdere apparaten tegelijk aan of uit. Tik op + om er een te maken.",
+                style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 24.dp),
+            )
+        }
+        itemsIndexed(vm.scenes, key = { _, s -> s.id }) { i, s ->
+            val (c1, c2) = sceneColors[i % sceneColors.size]
+            Box(
+                Modifier.fillMaxWidth().height(118.dp).clip(RoundedCornerShape(24.dp))
+                    .background(Brush.linearGradient(listOf(Color(c1), Color(c2))))
+                    .combinedClickable(onClick = { vm.runScene(s) }, onLongClick = { editing = s })
+                    .padding(16.dp),
+            ) {
+                Icon(Icons.Filled.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(28.dp))
+                IconButton(onClick = { editing = s }, modifier = Modifier.align(Alignment.TopEnd).size(32.dp)) {
+                    Icon(Icons.Filled.Edit, "Bewerken", tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
+                }
+                Column(Modifier.align(Alignment.BottomStart)) {
+                    Text(s.name, style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("${s.actions.size} apparaten", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f))
                 }
             }
         }
-        ExtendedFloatingActionButton(
-            onClick = { creating = true },
-            icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Scène") },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        )
+        if (vm.scenes.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+            Text(
+                "Tik op een scène om hem te starten, houd ingedrukt om te bewerken.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 
     if (creating || editing != null) {

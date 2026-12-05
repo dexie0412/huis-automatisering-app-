@@ -35,3 +35,12 @@ fun ThuisTheme(content: @Composable () -> Unit) {
     }
     MaterialTheme(colorScheme = scheme, content = content)
 }
+
+/** Kleur van een tegel die "aan" staat: warm geel voor lampen, anders de primaire kleur. */
+@Composable
+fun activeContainer(light: Boolean): Color =
+    if (light) (if (isSystemInDarkTheme()) Color(0xFF5C4600) else Color(0xFFFFE29A)) else MaterialTheme.colorScheme.primaryContainer
+
+@Composable
+fun activeContent(light: Boolean): Color =
+    if (light) (if (isSystemInDarkTheme()) Color(0xFFFFE29A) else Color(0xFF261A00)) else MaterialTheme.colorScheme.onPrimaryContainer

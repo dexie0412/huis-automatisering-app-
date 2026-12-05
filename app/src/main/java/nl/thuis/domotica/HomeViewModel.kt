@@ -33,10 +33,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     init {
         if (store.firstRun) {
             devices += listOf(
-                Device(name = "Plafondlamp", room = "Woonkamer", kind = DeviceKind.LIGHT, protocol = Protocol.DEMO, dimmable = true, colorable = true),
+                Device(name = "Plafondlamp", room = "Woonkamer", kind = DeviceKind.LIGHT, protocol = Protocol.DEMO, dimmable = true, colorable = true, favorite = true),
                 Device(name = "Leeslamp", room = "Woonkamer", kind = DeviceKind.LIGHT, protocol = Protocol.DEMO),
                 Device(name = "Koffiezetapparaat", room = "Keuken", kind = DeviceKind.PLUG, protocol = Protocol.DEMO),
-                Device(name = "Thermostaat", room = "Woonkamer", kind = DeviceKind.CLIMATE, protocol = Protocol.DEMO),
+                Device(name = "Thermostaat", room = "Woonkamer", kind = DeviceKind.CLIMATE, protocol = Protocol.DEMO, favorite = true),
                 Device(name = "Rolluik", room = "Slaapkamer", kind = DeviceKind.COVER, protocol = Protocol.DEMO),
                 Device(name = "Buitentemperatuur", room = "Tuin", kind = DeviceKind.SENSOR, protocol = Protocol.DEMO),
                 Device(name = "Zonnepanelen", room = "Dak", kind = DeviceKind.SOLAR, protocol = Protocol.DEMO),
@@ -196,13 +196,56 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         messages.tryEmit("${fresh.size} apparaat/apparaten toegevoegd" + if (skipped > 0) " ($skipped bestond al)" else "")
     }
 
-    private fun persist(s: Settings) {
+    fun persist(s: Settings) {
         settings = s.copy(
             haUrl = s.haUrl.trim(), haToken = s.haToken.trim(), hueBridge = s.hueBridge.trim(),
             goveeKey = s.goveeKey.trim(), solarEdgeKey = s.solarEdgeKey.trim(),
         )
         store.saveSettings(settings)
     }
+
+    /** Probeert één keer te koppelen. true = gekoppeld, false = knop nog niet ingedrukt. */
+    suspend fun hueTryPair(bridge: String): Result<Boolean> = runCatching {
+        try {
+            val user = controller.huePair(bridge)
+            persist(settings.copy(hueBridge = bridge.trim(), hueUser = user))
+            true
+        } catch (e: HueLinkButtonException) {
+            false
+        }
+    }
+
+    fun disconnect(p: Protocol) {
+        persist(
+            when (p) {
+                Protocol.HUE -> settings.copy(hueUser = "")
+                Protocol.GOVEE -> settings.copy(goveeKey = "")
+                Protocol.SOLAREDGE -> settings.copy(solarEdgeKey = "")
+                Protocol.HOME_ASSISTANT -> settings.copy(haToken = "")
+                else -> settings
+            },
+        )
+        messages.tryEmit("Koppeling verwijderd")
+    }
+
+    fun isConnected(p: Protocol) = when (p) {
+        Protocol.HUE -> settings.hueUser.isNotBlank() && settings.hueBridge.isNotBlank()
+        Protocol.GOVEE -> settings.goveeKey.isNotBlank()
+        Protocol.SOLAREDGE -> settings.solarEdgeKey.isNotBlank()
+        Protocol.HOME_ASSISTANT -> settings.haToken.isNotBlank() && settings.haUrl.isNotBlank()
+        else -> true
+    }
+
+    fun alreadyAdded(c: ImportCandidate) = devices.any { it.protocol == c.protocol && it.address == c.address }
+
+    fun toggleFavorite(d: Device) {
+        val i = devices.indexOfFirst { it.id == d.id }
+        if (i < 0) return
+        devices[i] = d.copy(favorite = !d.favorite)
+        store.saveDevices(devices)
+    }
+
+    fun device(id: String?) = devices.firstOrNull { it.id == id }
 
     suspend fun discoverHue(): Result<List<String>> = runCatching { controller.hueDiscover() }
 

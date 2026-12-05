@@ -4,66 +4,59 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.vector.ImageVector
+import nl.thuis.domotica.Device
 import nl.thuis.domotica.HomeViewModel
+import nl.thuis.domotica.Protocol
 
-private data class Tab(val title: String, val icon: ImageVector)
+private data class Tab(val title: String, val icon: ImageVector, val selectedIcon: ImageVector)
 
 private val tabs = listOf(
-    Tab("Apparaten", Icons.Filled.Home),
-    Tab("Scènes", Icons.Filled.AutoAwesome),
-    Tab("Instellingen", Icons.Filled.Settings),
+    Tab("Thuis", Icons.Outlined.Home, Icons.Filled.Home),
+    Tab("Scènes", Icons.Outlined.AutoAwesome, Icons.Filled.AutoAwesome),
+    Tab("Instellingen", Icons.Outlined.Settings, Icons.Filled.Settings),
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ThuisApp(vm: HomeViewModel) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val snackbar = remember { SnackbarHostState() }
+    var sheetId by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<Device?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    var manualProtocol by remember { mutableStateOf<Protocol?>(null) }
 
-    LaunchedEffect(Unit) {
-        vm.messages.collect { snackbar.showSnackbar(it) }
-    }
+    LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(if (tab == 0) "Thuis" else tabs[tab].title) },
-                actions = {
-                    if (vm.refreshing) CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
-                    else IconButton(onClick = { vm.refresh() }) { Icon(Icons.Filled.Refresh, "Vernieuwen") }
-                },
-            )
-        },
+        containerColor = MaterialTheme.colorScheme.surface,
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                 tabs.forEachIndexed { i, t ->
                     NavigationBarItem(
                         selected = tab == i, onClick = { tab = i },
-                        icon = { Icon(t.icon, null) }, label = { Text(t.title) },
+                        icon = { Icon(if (tab == i) t.selectedIcon else t.icon, null) }, label = { Text(t.title) },
                     )
                 }
             }
@@ -72,9 +65,26 @@ fun ThuisApp(vm: HomeViewModel) {
     ) { pad ->
         val m = Modifier.padding(pad)
         when (tab) {
-            0 -> DevicesScreen(vm, m)
+            0 -> HomeScreen(vm, m, onAdd = { adding = true }, onOpen = { sheetId = it.id })
             1 -> ScenesScreen(vm, m)
-            else -> SettingsScreen(vm, m)
+            else -> SettingsScreen(vm, m, onAdd = { adding = true })
         }
+    }
+
+    vm.device(sheetId)?.let { d ->
+        DeviceSheet(d, vm, onDismiss = { sheetId = null }, onEdit = { sheetId = null; editing = d })
+    }
+
+    if (adding) {
+        AddDeviceFlow(vm, onClose = { adding = false }, onManual = { p -> adding = false; manualProtocol = p })
+    }
+
+    if (editing != null || manualProtocol != null) {
+        DeviceEditor(
+            initial = editing, rooms = vm.rooms, defaultRoom = null, presetProtocol = manualProtocol,
+            onDismiss = { editing = null; manualProtocol = null },
+            onSave = { vm.saveDevice(it); editing = null; manualProtocol = null },
+            onDelete = { vm.deleteDevice(it); editing = null },
+        )
     }
 }

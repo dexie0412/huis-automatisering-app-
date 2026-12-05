@@ -34,13 +34,13 @@ import nl.thuis.domotica.Protocol
 
 @Composable
 fun DeviceEditor(
-    initial: Device?, rooms: List<String>, defaultRoom: String?,
+    initial: Device?, rooms: List<String>, defaultRoom: String?, presetProtocol: Protocol? = null,
     onDismiss: () -> Unit, onSave: (Device) -> Unit, onDelete: (Device) -> Unit,
 ) {
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var room by remember { mutableStateOf(initial?.room ?: defaultRoom ?: rooms.firstOrNull() ?: "Woonkamer") }
-    var kind by remember { mutableStateOf(initial?.kind ?: DeviceKind.LIGHT) }
-    var protocol by remember { mutableStateOf(initial?.protocol ?: Protocol.SHELLY1) }
+    var kind by remember { mutableStateOf(initial?.kind ?: if (presetProtocol == Protocol.SHELLY2 || presetProtocol == Protocol.TASMOTA) DeviceKind.PLUG else DeviceKind.LIGHT) }
+    var protocol by remember { mutableStateOf(initial?.protocol ?: presetProtocol ?: Protocol.SHELLY2) }
     var address by remember { mutableStateOf(initial?.address ?: "") }
     var channel by remember { mutableStateOf((initial?.channel ?: 0).toString()) }
     var onUrl by remember { mutableStateOf(initial?.onUrl ?: "") }

@@ -36,43 +36,46 @@ instellingen blijven bewaard.
 
 ## 2. Zo werkt de app
 
-Onderin zie je drie tabbladen:
+Onderin zie je drie tabbladen: **Thuis**, **Scènes** en **Instellingen**.
 
-| Tabblad | Wat doe je er |
-|---|---|
-| **Apparaten** | Je apparaten per kamer bekijken en bedienen |
-| **Scènes** | Meerdere apparaten tegelijk aan of uit zetten met één tik |
-| **Instellingen** | Hue, Govee, SolarEdge en Home Assistant koppelen |
+Op het startscherm **Thuis** zie je bovenaan een paar statusknopjes (hoeveel lampen aan zijn,
+wat je zonnepanelen leveren, de binnentemperatuur en **Alles uit**). Daaronder staan je
+**Favorieten** en daarna al je apparaten **per kamer**.
 
-- **Tik** op een apparaat om het aan of uit te zetten.
-- **Houd een apparaat ingedrukt** om het te bewerken of te verwijderen.
-- Met de knop **+ Apparaat** (rechtsonder) voeg je een apparaat met de hand toe.
-- Met **Alles uit** zet je alle lampen en stopcontacten in het huis (of in de gekozen kamer) uit.
+- **Tik** op een tegel om een apparaat aan of uit te zetten.
+- **Veeg** met je vinger naar links of rechts over een dimbare lamp om hem te dimmen.
+- **Houd een tegel ingedrukt** voor alle bediening: helderheid, kleur, thermostaat, favoriet (ster)
+  en bewerken (potlood).
+- Met de ronde **+** rechtsboven voeg je apparaten toe en koppel je Hue, Govee, SolarEdge of
+  Home Assistant.
 
 Bij de eerste start staan er een paar **demo-apparaten** in. Daarmee kun je de app uitproberen.
-Je verwijdert ze via **Instellingen → Algemeen → Demo-apparaten verwijderen**.
+Je verwijdert ze via **Instellingen → Demo-apparaten verwijderen**.
 
-> **Tip:** de makkelijkste manier om apparaten toe te voegen is **importeren** via Instellingen
-> (Hue, Govee, SolarEdge, Home Assistant). De app vult dan alles zelf in.
+> **Alles toevoegen gaat via de +.** Je kiest eerst het merk; de app leidt je daarna stap voor
+> stap door het koppelen.
 
 ---
 
 ## 3. Philips Hue koppelen
 
-Je hebt een **Hue Bridge** nodig (het ronde of vierkante kastje dat aan je router hangt).
+Je hebt een **Hue Bridge** nodig (het kastje dat aan je router hangt).
 Je telefoon moet op **hetzelfde wifi-netwerk** zitten als de bridge.
 
-1. Ga naar **Instellingen → Philips Hue**.
-2. Tik op **Zoek bridge**. De app vult het IP-adres van je bridge zelf in.
-   - Lukt dat niet? Open de Philips Hue-app → **Instellingen → Bridges → (i)** en neem het
-     IP-adres over (bijvoorbeeld `192.168.1.20`).
-3. Loop naar de bridge en **druk op de grote ronde knop** bovenop.
-4. Tik **binnen 30 seconden** in de app op **Koppelen**. Je ziet "Gekoppeld met de Hue Bridge".
-5. Tik op **Lampen importeren**, vink de lampen aan die je wilt, kies een kamer en tik op
-   **Importeer**.
+1. Tik op het startscherm op de ronde **+** en kies **Philips Hue**.
+2. De app **zoekt je bridge automatisch**. Gevonden? Tik op **Volgende**.
+   - Niet gevonden? Vul het IP-adres in. Je vindt het in de Philips Hue-app onder
+     **Instellingen → Bridges → (i)** (bijvoorbeeld `192.168.1.20`).
+3. De app vraagt je nu om **op de grote ronde knop bovenop de bridge te drukken**.
+   Doe dat gewoon – de app wacht een minuut lang en koppelt vanzelf zodra je drukt.
+4. Je ziet **Gekoppeld!** en daarna de lijst met je lampen. Ze zijn al aangevinkt.
+   Kies een kamer en tik op **Toevoegen**.
 
-Wat kan er met Hue-lampen: aan/uit, dimmen met de schuifregelaar en een kleur of wittint kiezen
-(de gekleurde rondjes verschijnen als de lamp aan staat).
+Later meer Hue-lampen toevoegen? Tik op **+ → Philips Hue**: de bridge is al gekoppeld en je
+komt meteen bij de lijst met lampen.
+
+Wat kan er met Hue-lampen: aan/uit, dimmen (veeg over de tegel) en een kleur of wittint kiezen
+(houd de tegel ingedrukt).
 
 ---
 
@@ -87,9 +90,9 @@ Govee-lampen worden bediend via de **Govee-cloud**. Daarvoor heb je een gratis *
 4. Je krijgt de sleutel binnen een paar minuten **per e-mail**.
 
 ### Koppelen
-1. Ga in Thuis naar **Instellingen → Govee**.
-2. Plak de API-sleutel.
-3. Tik op **Apparaten importeren**, vink je lampen aan en tik op **Importeer**.
+1. Tik in Thuis op de ronde **+** en kies **Govee**.
+2. Plak de API-sleutel en tik op **Verbinden**.
+3. Je lampen verschijnen in een lijst. Kies een kamer en tik op **Toevoegen**.
 
 Wat kan er: aan/uit, dimmen en kleur kiezen.
 
@@ -113,13 +116,13 @@ Je hebt een **API-sleutel** en het **Site-ID** van je installatie nodig.
 > Vraag de installateur om een API-sleutel of om beheerrechten.
 
 ### Koppelen
-1. Ga in Thuis naar **Instellingen → SolarEdge zonnepanelen**.
-2. Plak de API-sleutel en tik op **Installatie importeren**.
-3. Vink je installatie aan en tik op **Importeer**.
+1. Tik in Thuis op de ronde **+** en kies **SolarEdge**.
+2. Plak de API-sleutel en tik op **Verbinden**.
+3. Je installatie verschijnt in de lijst. Tik op **Toevoegen**.
 
-**Werkt importeren niet?** Sommige sleutels horen bij één installatie en kunnen de lijst niet
-ophalen. Voeg dan zelf een apparaat toe:
-**+ Apparaat** → Verbinding **SolarEdge** → vul bij **Site-ID** het nummer in → **Opslaan**.
+**Verschijnt je installatie niet?** Sommige sleutels horen bij één installatie en kunnen de
+lijst niet ophalen. Vul dan op hetzelfde scherm bij **Of vul je Site-ID in** het nummer in en tik
+op **Toevoegen**.
 
 Je ziet het huidige vermogen en de opbrengst van vandaag, deze maand en in totaal.
 SolarEdge werkt de gegevens ongeveer elke 15 minuten bij; de app vraagt ze hooguit elke
@@ -135,9 +138,9 @@ Heb je **Home Assistant**? Dan kun je daar al je apparaten in één keer uit imp
 2. Open het tabblad **Beveiliging** en scrol naar **Langlevende toegangstokens**.
 3. Klik op **Token aanmaken**, geef het een naam (bijv. "Thuis-app") en kopieer het token.
    Je ziet het maar één keer!
-4. Ga in Thuis naar **Instellingen → Home Assistant**.
+4. Tik in Thuis op de ronde **+** en kies **Home Assistant**.
 5. Vul het adres in, bijvoorbeeld `http://192.168.1.10:8123`, en plak het token.
-6. Tik op **Test & opslaan**, daarna op **Importeren**.
+6. Tik op **Verbinden**, kies de apparaten en tik op **Toevoegen**.
 
 Ondersteund: lampen (ook dimmen en kleur), schakelaars, ventilatoren, rolluiken, thermostaten,
 sensoren en automatiseringen.
@@ -146,7 +149,7 @@ sensoren en automatiseringen.
 
 ## 7. Shelly, Tasmota en andere apparaten met de hand toevoegen
 
-Tik op het tabblad **Apparaten** op **+ Apparaat** en vul in:
+Tik op de ronde **+** en kies **Shelly**, **Tasmota** of **Ander apparaat**. Vul daarna in:
 
 - **Naam** – bijvoorbeeld "Lamp bank"
 - **Kamer** – kies er een of typ een nieuwe naam
@@ -189,7 +192,7 @@ Voor alles dat met een webadres aan en uit kan (ESPHome, Node-RED, webhooks, zel
   app het apparaat als *aan* (standaard: `on`)
 
 ### Hue, Govee of SolarEdge met de hand
-Dat kan ook, maar importeren (zie hierboven) is makkelijker.
+Dat kan ook via het bewerkscherm (kies daar de verbinding), maar koppelen via de **+** is makkelijker.
 - **Philips Hue:** het lampnummer op de bridge (bijv. `3`). Koppel eerst de bridge bij Instellingen.
 - **Govee:** het apparaat-ID (bijv. `AB:CD:EF:12:34:56:78:90`) en het model (bijv. `H6008`).
 - **SolarEdge:** het Site-ID.
@@ -200,9 +203,14 @@ Tik op **Opslaan**. Het apparaat verschijnt meteen in de lijst.
 
 ## 8. Apparaten bewerken, verplaatsen of verwijderen
 
-- **Houd het apparaat ingedrukt** om het bewerkscherm te openen.
+- **Houd de tegel ingedrukt** en tik in het paneel op het **potlood**.
 - Verander de **Kamer** om het apparaat naar een andere kamer te verplaatsen.
 - Onderin staat **Apparaat verwijderen**.
+- Tik op de **ster** om een apparaat bij je **Favorieten** bovenaan te zetten.
+
+### Koppelingen beheren
+Onder **Instellingen → Koppelingen** zie je welke merken gekoppeld zijn en hoeveel apparaten erbij
+horen. Met **Ontkoppelen** haal je een koppeling weg; opnieuw koppelen doe je via de **+**.
 
 ---
 
@@ -211,10 +219,11 @@ Tik op **Opslaan**. Het apparaat verschijnt meteen in de lijst.
 Met een scène zet je met één tik meerdere apparaten tegelijk aan of uit, bijvoorbeeld
 *Filmavond* of *Welterusten*.
 
-1. Ga naar het tabblad **Scènes** en tik op **+ Scène**.
+1. Ga naar het tabblad **Scènes** en tik op de ronde **+**.
 2. Geef de scène een naam.
 3. Kies per apparaat **Aan**, **Uit** of **Niets** (niet veranderen).
-4. Tik op **Opslaan**. Met de knop **Start** activeer je de scène.
+4. Tik op **Opslaan**. **Tik op de gekleurde tegel** om de scène te starten; houd hem ingedrukt
+   (of tik op het potlood) om hem te bewerken.
 
 ---
 
@@ -223,9 +232,9 @@ Met een scène zet je met één tik meerdere apparaten tegelijk aan of uit, bijv
 | Probleem | Oplossing |
 |---|---|
 | Apparaat toont een rood wifi-icoon of "Onbereikbaar" | Controleer of je telefoon op hetzelfde wifi-netwerk zit, of het apparaat stroom heeft en of het IP-adres nog klopt. |
-| Hue: "Druk eerst op de ronde knop…" | Druk op de knop op de bridge en tik daarna binnen 30 seconden op **Koppelen**. |
-| Hue: "app niet meer gekoppeld" | Koppel opnieuw via **Instellingen → Philips Hue → Koppelen**. |
-| Hue: "Zoek bridge" vindt niets | Vul het IP-adres handmatig in (te vinden in de Hue-app). |
+| Hue: "Geen knopdruk gezien" | Tik op **Opnieuw proberen** en druk dan op de ronde knop bovenop de bridge. |
+| Hue: "app niet meer gekoppeld" | Koppel opnieuw via **+ → Philips Hue → Andere bridge koppelen**. |
+| Hue: bridge wordt niet gevonden | Vul het IP-adres handmatig in (te vinden in de Hue-app). |
 | Govee: "Geen toegang" of foutmelding | Controleer de API-sleutel; vraag eventueel een nieuwe aan in de Govee Home-app. |
 | Govee-stand loopt achter | Normaal: de stand wordt maximaal één keer per minuut opgehaald. |
 | SolarEdge: "geen toegang" | Controleer de API-sleutel en het Site-ID. |

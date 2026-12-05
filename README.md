@@ -2,8 +2,17 @@
 
 Een eenvoudige, Nederlandstalige app om je slimme apparaten thuis te bedienen.
 
+<p>
+<img src="screenshots/6-lampen-aan.png" width="200">
+<img src="screenshots/2-bediening.png" width="200">
+<img src="screenshots/3-toevoegen.png" width="200">
+<img src="screenshots/4-scenes.png" width="200">
+</p>
+
 ## Functies
-- Dashboard met kamers, aan/uit-schakelaars, dimmers, thermostaat (+/−) en sensorwaarden
+- Startscherm met favorieten en tegels per kamer – tik om te schakelen, veeg om te dimmen
+- Bedieningspaneel (tegel ingedrukt houden) met helderheid, kleur, thermostaat en zonnepanelen
+- Apparaten toevoegen en koppelen via de **+**: Hue-bridge wordt automatisch gevonden en gekoppeld
 - "Alles uit" per huis of per kamer
 - Scènes: meerdere apparaten met één tik aan/uit (bijv. *Filmavond*, *Welterusten*)
 - Automatisch verversen van de status (instelbaar)
@@ -29,6 +38,12 @@ en het toevoegen en koppelen van apparaten (Hue, Govee, SolarEdge, Home Assistan
 ## Installeren
 1. Download `Thuis.apk` bij **Releases** (of als artifact van de laatste Actions-run).
 2. Open het bestand op je Android-telefoon (Android 8.0 of nieuwer) en sta "Installeren uit onbekende bronnen" toe.
+
+## Schermafbeeldingen bijwerken
+```bash
+./gradlew testDebugUnitTest
+```
+Dit tekent de schermen met Robolectric en zet ze in `screenshots/`.
 
 ## Zelf bouwen
 ```bash

@@ -38,6 +38,7 @@ data class Device(
     val dimmable: Boolean = false,
     val colorable: Boolean = false,
     val model: String = "",
+    val favorite: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("name", name).put("room", room)
@@ -45,7 +46,7 @@ data class Device(
         .put("address", address).put("channel", channel)
         .put("onUrl", onUrl).put("offUrl", offUrl)
         .put("statusUrl", statusUrl).put("statusOnText", statusOnText)
-        .put("dimmable", dimmable).put("colorable", colorable).put("model", model)
+        .put("dimmable", dimmable).put("colorable", colorable).put("model", model).put("favorite", favorite)
 
     companion object {
         fun fromJson(o: JSONObject) = Device(
@@ -63,6 +64,7 @@ data class Device(
             dimmable = o.optBoolean("dimmable", false),
             colorable = o.optBoolean("colorable", false),
             model = o.optString("model"),
+            favorite = o.optBoolean("favorite", false),
         )
     }
 }

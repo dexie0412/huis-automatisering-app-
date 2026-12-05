@@ -12,6 +12,9 @@ import java.net.URLEncoder
 import java.util.UUID
 import kotlin.math.roundToInt
 
+/** De knop op de Hue Bridge is (nog) niet ingedrukt. */
+class HueLinkButtonException : IOException("Druk op de ronde knop op de Hue Bridge")
+
 /** Praat met de verschillende soorten apparaten. */
 class DeviceController(private val settings: () -> Settings) {
 
@@ -200,7 +203,7 @@ class DeviceController(private val settings: () -> Settings) {
         val first = JSONArray(body).getJSONObject(0)
         first.optJSONObject("success")?.let { return it.getString("username") }
         val err = first.optJSONObject("error")
-        if (err?.optInt("type") == 101) throw IOException("Druk eerst op de ronde knop op de Hue Bridge en probeer het binnen 30 seconden opnieuw")
+        if (err?.optInt("type") == 101) throw HueLinkButtonException()
         throw IOException(err?.optString("description") ?: "Koppelen mislukt")
     }
 

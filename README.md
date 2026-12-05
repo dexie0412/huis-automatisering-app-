@@ -32,7 +32,7 @@ Een eenvoudige, Nederlandstalige app om je slimme apparaten thuis te bedienen.
 | Demo | Gesimuleerde apparaten om de app te proberen |
 
 ## Handleiding
-Lees **[HANDLEIDING.md](HANDLEIDING.md)** voor stap-voor-stapuitleg over het installeren van de app
+Lees **[USERMANUAL.md](USERMANUAL.md)** voor stap-voor-stapuitleg over het installeren van de app
 en het toevoegen en koppelen van apparaten (Hue, Govee, SolarEdge, Home Assistant, Shelly, Tasmota…).
 
 ## Installeren

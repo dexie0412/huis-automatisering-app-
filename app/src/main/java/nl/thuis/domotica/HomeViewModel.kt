@@ -1,0 +1,200 @@
+package nl.thuis.domotica
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+class HomeViewModel(app: Application) : AndroidViewModel(app) {
+    private val store = Store(app)
+
+    val devices = mutableStateListOf<Device>()
+    val scenes = mutableStateListOf<Scene>()
+    val states = mutableStateMapOf<String, DeviceState>()
+    val busy = mutableStateMapOf<String, Boolean>()
+    var settings by mutableStateOf(store.loadSettings()); private set
+    var refreshing by mutableStateOf(false); private set
+    val messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
+
+    private val controller = DeviceController { settings }
+    private var pollJob: Job? = null
+
+    init {
+        if (store.firstRun) {
+            devices += listOf(
+                Device(name = "Plafondlamp", room = "Woonkamer", kind = DeviceKind.LIGHT, protocol = Protocol.DEMO, dimmable = true),
+                Device(name = "Leeslamp", room = "Woonkamer", kind = DeviceKind.LIGHT, protocol = Protocol.DEMO),
+                Device(name = "Koffiezetapparaat", room = "Keuken", kind = DeviceKind.PLUG, protocol = Protocol.DEMO),
+                Device(name = "Thermostaat", room = "Woonkamer", kind = DeviceKind.CLIMATE, protocol = Protocol.DEMO),
+                Device(name = "Rolluik", room = "Slaapkamer", kind = DeviceKind.COVER, protocol = Protocol.DEMO),
+                Device(name = "Buitentemperatuur", room = "Tuin", kind = DeviceKind.SENSOR, protocol = Protocol.DEMO),
+            )
+            store.saveDevices(devices)
+            val lamp = devices[0].id
+            val leeslamp = devices[1].id
+            scenes += Scene(name = "Filmavond", actions = mapOf(lamp to false, leeslamp to true))
+            scenes += Scene(name = "Welterusten", actions = devices.filter { it.kind.toggleable && it.kind != DeviceKind.CLIMATE }.associate { it.id to false })
+            store.saveScenes(scenes)
+        } else {
+            devices += store.loadDevices()
+            scenes += store.loadScenes()
+        }
+    }
+
+    val rooms: List<String> get() = devices.map { it.room.ifBlank { "Overig" } }.distinct().sorted()
+
+    // ---------- verversen ----------
+
+    fun startPolling() {
+        pollJob?.cancel()
+        pollJob = viewModelScope.launch {
+            while (isActive) {
+                refreshAllNow()
+                delay(settings.pollSeconds.coerceAtLeast(3) * 1000L)
+            }
+        }
+    }
+
+    fun stopPolling() {
+        pollJob?.cancel(); pollJob = null
+    }
+
+    fun refresh() = viewModelScope.launch {
+        refreshing = true
+        refreshAllNow()
+        refreshing = false
+    }
+
+    private suspend fun refreshAllNow() {
+        val snapshot = devices.toList()
+        val results = snapshot.map { d ->
+            viewModelScope.async { d.id to runCatching { controller.fetch(d) } }
+        }.awaitAll()
+        results.forEach { (id, r) ->
+            if (busy[id] == true) return@forEach
+            states[id] = r.getOrElse { DeviceState(on = states[id]?.on, online = false, error = it.message ?: "Onbereikbaar") }
+        }
+    }
+
+    // ---------- bediening ----------
+
+    private fun act(d: Device, optimistic: DeviceState?, block: suspend () -> DeviceState) {
+        viewModelScope.launch {
+            busy[d.id] = true
+            optimistic?.let { states[d.id] = it }
+            val r = runCatching { block() }
+            busy[d.id] = false
+            r.onSuccess { states[d.id] = it }
+                .onFailure {
+                    states[d.id] = (states[d.id] ?: DeviceState()).copy(online = false, error = it.message)
+                    messages.tryEmit("${d.name}: ${it.message ?: "mislukt"}")
+                }
+        }
+    }
+
+    fun toggle(d: Device) {
+        val cur = states[d.id]
+        val target = !(cur?.on ?: false)
+        setOn(d, target)
+    }
+
+    fun setOn(d: Device, on: Boolean) {
+        val cur = states[d.id]
+        act(d, (cur ?: DeviceState()).copy(on = on)) { controller.setOn(d, on, cur) }
+    }
+
+    fun setBrightness(d: Device, pct: Int) =
+        act(d, (states[d.id] ?: DeviceState()).copy(brightness = pct, on = pct > 0)) { controller.setBrightness(d, pct) }
+
+    fun changeTarget(d: Device, delta: Double) {
+        val cur = states[d.id] ?: DeviceState()
+        val t = ((cur.targetTemp ?: 20.0) + delta).coerceIn(5.0, 30.0)
+        act(d, cur.copy(targetTemp = t)) { controller.setTarget(d, t) }
+    }
+
+    fun allOff(room: String?) {
+        devices.filter { (room == null || it.room == room) && it.kind.toggleable && it.kind != DeviceKind.CLIMATE && it.kind != DeviceKind.COVER }
+            .filter { states[it.id]?.on != false }
+            .forEach { setOn(it, false) }
+    }
+
+    fun runScene(s: Scene) {
+        s.actions.forEach { (id, on) -> devices.firstOrNull { it.id == id }?.let { setOn(it, on) } }
+        messages.tryEmit("Scène \"${s.name}\" geactiveerd")
+    }
+
+    // ---------- beheer ----------
+
+    fun saveDevice(d: Device) {
+        val i = devices.indexOfFirst { it.id == d.id }
+        if (i >= 0) devices[i] = d else devices += d
+        store.saveDevices(devices)
+        states.remove(d.id)
+        viewModelScope.launch {
+            states[d.id] = runCatching { controller.fetch(d) }.getOrElse { DeviceState(online = false, error = it.message) }
+        }
+    }
+
+    fun deleteDevice(d: Device) {
+        devices.removeAll { it.id == d.id }
+        states.remove(d.id)
+        store.saveDevices(devices)
+        val updated = scenes.map { it.copy(actions = it.actions - d.id) }
+        scenes.clear(); scenes += updated
+        store.saveScenes(scenes)
+    }
+
+    fun saveScene(s: Scene) {
+        val i = scenes.indexOfFirst { it.id == s.id }
+        if (i >= 0) scenes[i] = s else scenes += s
+        store.saveScenes(scenes)
+    }
+
+    fun deleteScene(s: Scene) {
+        scenes.removeAll { it.id == s.id }
+        store.saveScenes(scenes)
+    }
+
+    fun saveSettings(s: Settings) {
+        settings = s.copy(haUrl = s.haUrl.trim(), haToken = s.haToken.trim())
+        store.saveSettings(settings)
+        refresh()
+    }
+
+    suspend fun testHa(s: Settings): String {
+        settings = s.copy(haUrl = s.haUrl.trim(), haToken = s.haToken.trim())
+        store.saveSettings(settings)
+        return runCatching { controller.haPing() }.getOrElse { "Mislukt: ${it.message}" }
+    }
+
+    suspend fun loadHaEntities(): Result<List<HaEntity>> = runCatching { controller.haEntities() }
+
+    fun importHa(entities: List<HaEntity>, room: String) {
+        val existing = devices.filter { it.protocol == Protocol.HOME_ASSISTANT }.map { it.address }.toSet()
+        entities.filter { it.entityId !in existing }.forEach {
+            devices += Device(
+                name = it.name, room = room.ifBlank { "Home Assistant" }, kind = it.kind,
+                protocol = Protocol.HOME_ASSISTANT, address = it.entityId, dimmable = it.domain == "light",
+            )
+        }
+        store.saveDevices(devices)
+        refresh()
+        messages.tryEmit("${entities.size} entiteit(en) geïmporteerd")
+    }
+
+    fun removeDemoDevices() {
+        devices.filter { it.protocol == Protocol.DEMO }.forEach { deleteDevice(it) }
+        messages.tryEmit("Demo-apparaten verwijderd")
+    }
+}

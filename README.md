@@ -1,0 +1,34 @@
+# Thuis – huisautomatisering voor Android
+
+Een eenvoudige, Nederlandstalige app om je slimme apparaten thuis te bedienen.
+
+## Functies
+- Dashboard met kamers, aan/uit-schakelaars, dimmers, thermostaat (+/−) en sensorwaarden
+- "Alles uit" per huis of per kamer
+- Scènes: meerdere apparaten met één tik aan/uit (bijv. *Filmavond*, *Welterusten*)
+- Automatisch verversen van de status (instelbaar)
+- Licht en donker thema, Material You-kleuren op Android 12+
+
+## Ondersteunde apparaten
+| Verbinding | Wat vul je in |
+|---|---|
+| Shelly Gen1 | IP-adres (+ kanaal) |
+| Shelly Gen2 / Plus / Pro | IP-adres (+ kanaal) |
+| Tasmota | IP-adres (+ relais), dimmen mogelijk |
+| Eigen HTTP-URL's | URL voor aan, uit en (optioneel) status – voor ESPHome, webhooks, Node-RED… |
+| Home Assistant | Adres + langlevend toegangstoken; entiteiten importeren met één knop |
+| Demo | Gesimuleerde apparaten om de app te proberen |
+
+## Installeren
+1. Download `Thuis.apk` bij **Releases** (of als artifact van de laatste Actions-run).
+2. Open het bestand op je Android-telefoon (Android 8.0 of nieuwer) en sta "Installeren uit onbekende bronnen" toe.
+
+## Zelf bouwen
+```bash
+./gradlew assembleRelease
+```
+De APK staat dan in `app/build/outputs/apk/release/app-release.apk`.
+Bij elke push naar `main` bouwt GitHub Actions automatisch een nieuwe APK en zet die bij Releases.
+
+> De ondertekeningssleutel (`app/thuis.keystore`) staat bewust in de repository, zodat elke build
+> als update over de vorige heen te installeren is. Wil je de app publiek verspreiden, vervang hem dan door een eigen, geheime sleutel.

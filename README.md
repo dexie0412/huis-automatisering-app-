@@ -17,6 +17,9 @@ Een eenvoudige, Nederlandstalige app om je slimme apparaten thuis te bedienen.
 | Tasmota | IP-adres (+ relais), dimmen mogelijk |
 | Eigen HTTP-URL's | URL voor aan, uit en (optioneel) status – voor ESPHome, webhooks, Node-RED… |
 | Home Assistant | Adres + langlevend toegangstoken; entiteiten importeren met één knop |
+| **Philips Hue** | Bridge zoeken of IP invullen, knop op de bridge indrukken, *Koppelen*, lampen importeren. Aan/uit, dimmen, kleur en wittinten |
+| **Govee** | API-sleutel uit de Govee Home-app; apparaten importeren. Aan/uit, dimmen, kleur (via de Govee-cloud, status max. 1×/min) |
+| **SolarEdge** | API-sleutel + site uit het SolarEdge-monitoringportaal. Toont huidig vermogen en opbrengst vandaag / maand / totaal (max. 1×/5 min) |
 | Demo | Gesimuleerde apparaten om de app te proberen |
 
 ## Installeren

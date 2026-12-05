@@ -48,11 +48,14 @@ fun DeviceEditor(
     var statusUrl by remember { mutableStateOf(initial?.statusUrl ?: "") }
     var statusOnText by remember { mutableStateOf(initial?.statusOnText ?: "") }
     var dimmable by remember { mutableStateOf(initial?.dimmable ?: false) }
+    var colorable by remember { mutableStateOf(initial?.colorable ?: false) }
+    var model by remember { mutableStateOf(initial?.model ?: "") }
     var confirmDelete by remember { mutableStateOf(false) }
 
     val valid = name.isNotBlank() && when (protocol) {
         Protocol.DEMO -> true
         Protocol.HTTP -> onUrl.isNotBlank() && offUrl.isNotBlank()
+        Protocol.GOVEE -> address.isNotBlank() && model.isNotBlank()
         else -> address.isNotBlank()
     }
 
@@ -67,7 +70,11 @@ fun DeviceEditor(
                 OutlinedTextField(name, { name = it }, label = { Text("Naam") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Picker("Kamer", room, rooms.ifEmpty { listOf("Woonkamer", "Keuken", "Slaapkamer") }, { it }, editable = true, onText = { room = it }) { room = it }
                 Picker("Soort", kind, DeviceKind.entries, { it.label }) { kind = it }
-                Picker("Verbinding", protocol, Protocol.entries, { it.label }) { protocol = it }
+                Picker("Verbinding", protocol, Protocol.entries, { it.label }) {
+                    protocol = it
+                    if (it == Protocol.SOLAREDGE) kind = DeviceKind.SOLAR
+                    if (it == Protocol.HUE || it == Protocol.GOVEE) kind = DeviceKind.LIGHT
+                }
                 Text(protocol.hint, style = MaterialTheme.typography.bodySmall)
 
                 when (protocol) {
@@ -85,11 +92,30 @@ fun DeviceEditor(
                     else -> {
                         OutlinedTextField(
                             address, { address = it },
-                            label = { Text(if (protocol == Protocol.HOME_ASSISTANT) "Entiteit-ID" else "IP-adres of hostnaam") },
+                            label = {
+                                Text(
+                                    when (protocol) {
+                                        Protocol.HOME_ASSISTANT -> "Entiteit-ID"
+                                        Protocol.HUE -> "Lamp-nummer op de bridge"
+                                        Protocol.GOVEE -> "Apparaat-ID"
+                                        Protocol.SOLAREDGE -> "Site-ID"
+                                        else -> "IP-adres of hostnaam"
+                                    },
+                                )
+                            },
                             singleLine = true, modifier = Modifier.fillMaxWidth(),
-                            keyboardOptions = KeyboardOptions(keyboardType = if (protocol == Protocol.HOME_ASSISTANT) KeyboardType.Text else KeyboardType.Uri),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = when (protocol) {
+                                    Protocol.HUE, Protocol.SOLAREDGE -> KeyboardType.Number
+                                    Protocol.HOME_ASSISTANT, Protocol.GOVEE -> KeyboardType.Text
+                                    else -> KeyboardType.Uri
+                                },
+                            ),
                         )
-                        if (protocol != Protocol.HOME_ASSISTANT) {
+                        if (protocol == Protocol.GOVEE) {
+                            OutlinedTextField(model, { model = it }, label = { Text("Model (SKU), bijv. H6008") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        }
+                        if (protocol in listOf(Protocol.SHELLY1, Protocol.SHELLY2, Protocol.TASMOTA)) {
                             OutlinedTextField(
                                 channel, { channel = it.filter(Char::isDigit) },
                                 label = { Text(if (protocol == Protocol.TASMOTA) "Relais (0 = standaard, 1, 2…)" else "Kanaal (meestal 0)") },
@@ -99,10 +125,16 @@ fun DeviceEditor(
                         }
                     }
                 }
-                if (kind == DeviceKind.LIGHT && protocol in listOf(Protocol.DEMO, Protocol.HOME_ASSISTANT, Protocol.TASMOTA)) {
+                if (kind == DeviceKind.LIGHT && protocol in listOf(Protocol.DEMO, Protocol.HOME_ASSISTANT, Protocol.TASMOTA, Protocol.HUE, Protocol.GOVEE)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Dimbaar", Modifier.weight(1f))
                         Switch(dimmable, { dimmable = it })
+                    }
+                }
+                if (kind == DeviceKind.LIGHT && protocol in listOf(Protocol.DEMO, Protocol.HOME_ASSISTANT, Protocol.HUE, Protocol.GOVEE)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Kleur instelbaar", Modifier.weight(1f))
+                        Switch(colorable, { colorable = it })
                     }
                 }
                 if (initial != null) {
@@ -120,7 +152,7 @@ fun DeviceEditor(
                         name = name.trim(), room = room.trim().ifBlank { "Overig" }, kind = kind, protocol = protocol,
                         address = address.trim(), channel = channel.toIntOrNull() ?: 0,
                         onUrl = onUrl.trim(), offUrl = offUrl.trim(), statusUrl = statusUrl.trim(),
-                        statusOnText = statusOnText.trim(), dimmable = dimmable,
+                        statusOnText = statusOnText.trim(), dimmable = dimmable, colorable = colorable, model = model.trim(),
                     ),
                 )
             }) { Text("Opslaan") }

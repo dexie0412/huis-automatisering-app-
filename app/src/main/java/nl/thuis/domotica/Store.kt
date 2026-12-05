@@ -18,10 +18,16 @@ class Store(context: Context) {
         haUrl = prefs.getString("haUrl", "") ?: "",
         haToken = prefs.getString("haToken", "") ?: "",
         pollSeconds = prefs.getInt("pollSeconds", 10),
+        hueBridge = prefs.getString("hueBridge", "") ?: "",
+        hueUser = prefs.getString("hueUser", "") ?: "",
+        goveeKey = prefs.getString("goveeKey", "") ?: "",
+        solarEdgeKey = prefs.getString("solarEdgeKey", "") ?: "",
     )
 
     fun saveSettings(s: Settings) = prefs.edit()
-        .putString("haUrl", s.haUrl).putString("haToken", s.haToken).putInt("pollSeconds", s.pollSeconds).apply()
+        .putString("haUrl", s.haUrl).putString("haToken", s.haToken).putInt("pollSeconds", s.pollSeconds)
+        .putString("hueBridge", s.hueBridge).putString("hueUser", s.hueUser)
+        .putString("goveeKey", s.goveeKey).putString("solarEdgeKey", s.solarEdgeKey).apply()
 
     private fun <T> parse(json: String?, f: (org.json.JSONObject) -> T): List<T> = runCatching {
         val arr = JSONArray(json ?: "[]")

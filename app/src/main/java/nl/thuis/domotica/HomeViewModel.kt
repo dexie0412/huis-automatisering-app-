@@ -33,12 +33,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     init {
         if (store.firstRun) {
             devices += listOf(
-                Device(name = "Plafondlamp", room = "Woonkamer", kind = DeviceKind.LIGHT, protocol = Protocol.DEMO, dimmable = true),
+                Device(name = "Plafondlamp", room = "Woonkamer", kind = DeviceKind.LIGHT, protocol = Protocol.DEMO, dimmable = true, colorable = true),
                 Device(name = "Leeslamp", room = "Woonkamer", kind = DeviceKind.LIGHT, protocol = Protocol.DEMO),
                 Device(name = "Koffiezetapparaat", room = "Keuken", kind = DeviceKind.PLUG, protocol = Protocol.DEMO),
                 Device(name = "Thermostaat", room = "Woonkamer", kind = DeviceKind.CLIMATE, protocol = Protocol.DEMO),
                 Device(name = "Rolluik", room = "Slaapkamer", kind = DeviceKind.COVER, protocol = Protocol.DEMO),
                 Device(name = "Buitentemperatuur", room = "Tuin", kind = DeviceKind.SENSOR, protocol = Protocol.DEMO),
+                Device(name = "Zonnepanelen", room = "Dak", kind = DeviceKind.SOLAR, protocol = Protocol.DEMO),
             )
             store.saveDevices(devices)
             val lamp = devices[0].id
@@ -123,6 +124,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         act(d, cur.copy(targetTemp = t)) { controller.setTarget(d, t) }
     }
 
+    fun setColor(d: Device, c: ColorChoice) =
+        act(d, (states[d.id] ?: DeviceState()).copy(on = true, color = c.rgb)) { controller.setColor(d, c) }
+
     fun allOff(room: String?) {
         devices.filter { (room == null || it.room == room) && it.kind.toggleable && it.kind != DeviceKind.CLIMATE && it.kind != DeviceKind.COVER }
             .filter { states[it.id]?.on != false }
@@ -141,6 +145,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         if (i >= 0) devices[i] = d else devices += d
         store.saveDevices(devices)
         states.remove(d.id)
+        controller.forget(d.id)
         viewModelScope.launch {
             states[d.id] = runCatching { controller.fetch(d) }.getOrElse { DeviceState(online = false, error = it.message) }
         }
@@ -167,30 +172,60 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun saveSettings(s: Settings) {
-        settings = s.copy(haUrl = s.haUrl.trim(), haToken = s.haToken.trim())
-        store.saveSettings(settings)
+        persist(s)
         refresh()
     }
 
     suspend fun testHa(s: Settings): String {
-        settings = s.copy(haUrl = s.haUrl.trim(), haToken = s.haToken.trim())
-        store.saveSettings(settings)
+        persist(s)
         return runCatching { controller.haPing() }.getOrElse { "Mislukt: ${it.message}" }
     }
 
-    suspend fun loadHaEntities(): Result<List<HaEntity>> = runCatching { controller.haEntities() }
-
-    fun importHa(entities: List<HaEntity>, room: String) {
-        val existing = devices.filter { it.protocol == Protocol.HOME_ASSISTANT }.map { it.address }.toSet()
-        entities.filter { it.entityId !in existing }.forEach {
+    fun importDevices(items: List<ImportCandidate>, room: String) {
+        val existing = devices.map { it.protocol to it.address }.toSet()
+        val fresh = items.filter { (it.protocol to it.address) !in existing }
+        fresh.forEach {
             devices += Device(
-                name = it.name, room = room.ifBlank { "Home Assistant" }, kind = it.kind,
-                protocol = Protocol.HOME_ASSISTANT, address = it.entityId, dimmable = it.domain == "light",
+                name = it.name, room = room.ifBlank { "Overig" }, kind = it.kind, protocol = it.protocol,
+                address = it.address, model = it.model, dimmable = it.dimmable, colorable = it.colorable,
             )
         }
         store.saveDevices(devices)
         refresh()
-        messages.tryEmit("${entities.size} entiteit(en) geïmporteerd")
+        val skipped = items.size - fresh.size
+        messages.tryEmit("${fresh.size} apparaat/apparaten toegevoegd" + if (skipped > 0) " ($skipped bestond al)" else "")
+    }
+
+    private fun persist(s: Settings) {
+        settings = s.copy(
+            haUrl = s.haUrl.trim(), haToken = s.haToken.trim(), hueBridge = s.hueBridge.trim(),
+            goveeKey = s.goveeKey.trim(), solarEdgeKey = s.solarEdgeKey.trim(),
+        )
+        store.saveSettings(settings)
+    }
+
+    suspend fun discoverHue(): Result<List<String>> = runCatching { controller.hueDiscover() }
+
+    suspend fun pairHue(s: Settings): String {
+        persist(s)
+        return runCatching {
+            val user = controller.huePair(settings.hueBridge)
+            persist(settings.copy(hueUser = user))
+            "Gekoppeld met de Hue Bridge"
+        }.getOrElse { "Mislukt: ${it.message}" }
+    }
+
+    suspend fun candidates(source: Protocol, s: Settings): Result<List<ImportCandidate>> {
+        persist(s)
+        return runCatching {
+            when (source) {
+                Protocol.HOME_ASSISTANT -> controller.haEntities().map { it.toCandidate() }
+                Protocol.HUE -> controller.hueLights()
+                Protocol.GOVEE -> controller.goveeDevices()
+                Protocol.SOLAREDGE -> controller.solarSites()
+                else -> emptyList()
+            }
+        }
     }
 
     fun removeDemoDevices() {

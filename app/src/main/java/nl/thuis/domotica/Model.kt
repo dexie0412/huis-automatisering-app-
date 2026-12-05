@@ -6,9 +6,9 @@ import java.util.UUID
 
 enum class DeviceKind(val label: String) {
     LIGHT("Lamp"), PLUG("Stopcontact"), FAN("Ventilator"), COVER("Rolluik / gordijn"),
-    CLIMATE("Thermostaat"), SENSOR("Sensor"), OTHER("Overig");
+    CLIMATE("Thermostaat"), SENSOR("Sensor"), SOLAR("Zonnepanelen"), OTHER("Overig");
 
-    val toggleable get() = this != SENSOR
+    val toggleable get() = this != SENSOR && this != SOLAR
 }
 
 enum class Protocol(val label: String, val hint: String) {
@@ -18,6 +18,9 @@ enum class Protocol(val label: String, val hint: String) {
     TASMOTA("Tasmota", "IP-adres, bijv. 192.168.1.42"),
     HTTP("Eigen HTTP-URL's", "Vul hieronder de URL's voor aan/uit in"),
     HOME_ASSISTANT("Home Assistant", "Entiteit-ID, bijv. light.woonkamer"),
+    HUE("Philips Hue", "Lamp-nummer op de Hue Bridge (stel de bridge in bij Instellingen)"),
+    GOVEE("Govee", "Apparaat-ID (bijv. AB:CD:…) en model (bijv. H6008); API-sleutel bij Instellingen"),
+    SOLAREDGE("SolarEdge", "Site-ID van je installatie; API-sleutel bij Instellingen"),
 }
 
 data class Device(
@@ -33,6 +36,8 @@ data class Device(
     val statusUrl: String = "",
     val statusOnText: String = "",
     val dimmable: Boolean = false,
+    val colorable: Boolean = false,
+    val model: String = "",
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("name", name).put("room", room)
@@ -40,7 +45,7 @@ data class Device(
         .put("address", address).put("channel", channel)
         .put("onUrl", onUrl).put("offUrl", offUrl)
         .put("statusUrl", statusUrl).put("statusOnText", statusOnText)
-        .put("dimmable", dimmable)
+        .put("dimmable", dimmable).put("colorable", colorable).put("model", model)
 
     companion object {
         fun fromJson(o: JSONObject) = Device(
@@ -56,6 +61,8 @@ data class Device(
             statusUrl = o.optString("statusUrl"),
             statusOnText = o.optString("statusOnText"),
             dimmable = o.optBoolean("dimmable", false),
+            colorable = o.optBoolean("colorable", false),
+            model = o.optString("model"),
         )
     }
 }
@@ -66,6 +73,12 @@ data class DeviceState(
     val value: String? = null,        // sensortekst, bijv. "21.4 °C"
     val currentTemp: Double? = null,
     val targetTemp: Double? = null,
+    val powerW: Double? = null,       // zonnepanelen: huidig vermogen
+    val energyTodayWh: Double? = null,
+    val energyMonthWh: Double? = null,
+    val energyTotalWh: Double? = null,
+    val updated: String? = null,
+    val color: Int? = null,           // rgb
     val online: Boolean = true,
     val error: String? = null,
 )
@@ -90,9 +103,46 @@ data class Scene(
     }
 }
 
-data class Settings(val haUrl: String = "", val haToken: String = "", val pollSeconds: Int = 10)
+data class Settings(
+    val haUrl: String = "",
+    val haToken: String = "",
+    val pollSeconds: Int = 10,
+    val hueBridge: String = "",
+    val hueUser: String = "",
+    val goveeKey: String = "",
+    val solarEdgeKey: String = "",
+)
+
+/** Iets dat uit een koppeling (Home Assistant, Hue, Govee, SolarEdge) geïmporteerd kan worden. */
+data class ImportCandidate(
+    val address: String,
+    val name: String,
+    val detail: String,
+    val kind: DeviceKind,
+    val protocol: Protocol,
+    val model: String = "",
+    val dimmable: Boolean = false,
+    val colorable: Boolean = false,
+)
+
+/** Kleurkeuze; kelvin != null betekent een witte kleurtemperatuur. */
+data class ColorChoice(val name: String, val rgb: Int, val kelvin: Int? = null)
+
+val COLOR_CHOICES = listOf(
+    ColorChoice("Warm wit", 0xFFC67A, 2700),
+    ColorChoice("Koel wit", 0xEAF1FF, 6000),
+    ColorChoice("Rood", 0xFF2A1F),
+    ColorChoice("Oranje", 0xFF8A00),
+    ColorChoice("Geel", 0xFFE01A),
+    ColorChoice("Groen", 0x2BD94A),
+    ColorChoice("Blauw", 0x2A5BFF),
+    ColorChoice("Paars", 0x9B3BFF),
+    ColorChoice("Roze", 0xFF4FB4),
+)
 
 data class HaEntity(val entityId: String, val name: String, val state: String) {
+    fun toCandidate() = ImportCandidate(entityId, name, "$entityId · $state", kind, Protocol.HOME_ASSISTANT, dimmable = domain == "light")
+
     val domain get() = entityId.substringBefore('.')
     val kind
         get() = when (domain) {

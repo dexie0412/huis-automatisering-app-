@@ -30,6 +30,12 @@ import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.SolarPower
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.Window
 import androidx.compose.material.icons.filled.WifiOff
@@ -98,7 +104,7 @@ fun DevicesScreen(vm: HomeViewModel, modifier: Modifier) {
                     )
                 }
             }
-            items(list, key = { it.id }) { d ->
+            items(list, key = { it.id }, span = { d -> GridItemSpan(if (d.kind == DeviceKind.SOLAR) maxLineSpan else 1) }) { d ->
                 DeviceCard(d, vm.states[d.id], vm.busy[d.id] == true, vm, onEdit = { editing = d })
             }
         }
@@ -124,6 +130,7 @@ private fun Summary(vm: HomeViewModel, room: String?) {
     val ds = vm.devices.filter { room == null || it.room == room }
     val onCount = ds.count { it.kind.toggleable && it.kind != DeviceKind.CLIMATE && it.kind != DeviceKind.COVER && vm.states[it.id]?.on == true }
     val offline = ds.count { vm.states[it.id]?.online == false }
+    val solar = ds.filter { it.kind == DeviceKind.SOLAR }.mapNotNull { vm.states[it.id]?.powerW }
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
@@ -136,6 +143,10 @@ private fun Summary(vm: HomeViewModel, room: String?) {
                         append(if (onCount == 1) "1 apparaat staat aan" else "$onCount apparaten staan aan")
                         if (offline > 0) append(" · $offline onbereikbaar")
                     },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (solar.isNotEmpty()) Text(
+                    "☀ Zonnepanelen leveren nu ${power(solar.sum())}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -165,6 +176,7 @@ fun DeviceKind.icon(on: Boolean): ImageVector = when (this) {
     DeviceKind.COVER -> Icons.Filled.Window
     DeviceKind.CLIMATE -> Icons.Filled.Thermostat
     DeviceKind.SENSOR -> Icons.Filled.Sensors
+    DeviceKind.SOLAR -> Icons.Filled.SolarPower
     DeviceKind.OTHER -> Icons.Filled.DeviceHub
 }
 
@@ -172,7 +184,7 @@ fun DeviceKind.icon(on: Boolean): ImageVector = when (this) {
 @Composable
 private fun DeviceCard(d: Device, s: DeviceState?, busy: Boolean, vm: HomeViewModel, onEdit: () -> Unit) {
     val on = s?.on == true
-    val active = on && d.kind != DeviceKind.SENSOR
+    val active = on && d.kind != DeviceKind.SENSOR && d.kind != DeviceKind.SOLAR
     val colors = if (active) CardDefaults.cardColors(
         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
     ) else CardDefaults.cardColors()
@@ -225,6 +237,10 @@ private fun DeviceCard(d: Device, s: DeviceState?, busy: Boolean, vm: HomeViewMo
                     FilledTonalIconButton(onClick = { vm.changeTarget(d, 0.5) }) { Icon(Icons.Filled.Add, "Hoger") }
                 }
             }
+            if (d.kind == DeviceKind.LIGHT && d.colorable && on && s?.online != false) {
+                ColorRow(selected = s?.color) { vm.setColor(d, it) }
+            }
+            if (d.kind == DeviceKind.SOLAR && s?.online != false) SolarInfo(s)
             if (d.kind == DeviceKind.SENSOR) {
                 Spacer(Modifier.width(4.dp))
                 Text(s?.value ?: "…", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 4.dp))
@@ -235,11 +251,50 @@ private fun DeviceCard(d: Device, s: DeviceState?, busy: Boolean, vm: HomeViewMo
 
 private fun fmt(v: Double) = String.format(Locale("nl", "NL"), "%.1f", v)
 
+fun power(w: Double) = if (w >= 1000) "${fmt(w / 1000)} kW" else "${w.toInt()} W"
+
+fun energy(wh: Double?) = when {
+    wh == null -> "–"
+    wh >= 1_000_000 -> "${fmt(wh / 1_000_000)} MWh"
+    else -> "${fmt(wh / 1000)} kWh"
+}
+
+@Composable
+private fun SolarInfo(s: DeviceState?) {
+    Column(Modifier.padding(top = 6.dp)) {
+        Text(s?.powerW?.let { power(it) } ?: "…", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
+        Text("huidig vermogen", style = MaterialTheme.typography.bodySmall)
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            listOf("Vandaag" to s?.energyTodayWh, "Deze maand" to s?.energyMonthWh, "Totaal" to s?.energyTotalWh).forEach { (label, v) ->
+                Column(Modifier.weight(1f)) {
+                    Text(energy(v), style = MaterialTheme.typography.titleMedium)
+                    Text(label, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColorRow(selected: Int?, onPick: (nl.thuis.domotica.ColorChoice) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
+        items(nl.thuis.domotica.COLOR_CHOICES) { c ->
+            val isSel = selected == c.rgb
+            Box(
+                Modifier.size(28.dp).clip(CircleShape).background(Color(0xFF000000 or c.rgb.toLong()))
+                    .border(if (isSel) 3.dp else 1.dp, if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
+                    .clickable { onPick(c) },
+            )
+        }
+    }
+}
+
 private fun subtitle(d: Device, s: DeviceState?): String {
     if (s == null) return "${d.room} · laden…"
     if (!s.online) return s.error ?: "Onbereikbaar"
     val st = when (d.kind) {
         DeviceKind.SENSOR -> d.room
+        DeviceKind.SOLAR -> s.updated?.let { "Bijgewerkt ${it.takeLast(8).take(5)}" } ?: "Zonne-energie"
         DeviceKind.CLIMATE -> "Nu ${s.currentTemp?.let { fmt(it) + "°" } ?: "–"}" + if (s.on == false) " · uit" else ""
         DeviceKind.COVER -> if (s.on == true) "Open" else "Dicht"
         DeviceKind.LIGHT -> when {

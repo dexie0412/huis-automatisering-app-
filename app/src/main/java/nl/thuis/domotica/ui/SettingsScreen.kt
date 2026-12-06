@@ -41,7 +41,7 @@ import nl.thuis.domotica.HomeViewModel
 import nl.thuis.domotica.Protocol
 
 @Composable
-fun SettingsScreen(vm: HomeViewModel, modifier: Modifier, onAdd: () -> Unit) {
+fun SettingsScreen(vm: HomeViewModel, modifier: Modifier, onAdd: () -> Unit, onSetPlace: () -> Unit) {
     var poll by remember(vm.settings.pollSeconds) { mutableStateOf(vm.settings.pollSeconds.toString()) }
     var confirm by remember { mutableStateOf<Brand?>(null) }
 
@@ -80,6 +80,23 @@ fun SettingsScreen(vm: HomeViewModel, modifier: Modifier, onAdd: () -> Unit) {
         }
         OutlinedButton(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Filled.Add, null, Modifier.size(18.dp)); Text("  Apparaat of koppeling toevoegen")
+        }
+
+        SectionTitle("Weer")
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .clickable(onClick = onSetPlace).padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("🌤️", style = MaterialTheme.typography.headlineSmall)
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text("Woonplaats", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    vm.settings.weatherPlace.ifBlank { "Nog niet ingesteld" }, style = MaterialTheme.typography.bodySmall,
+                    color = if (vm.settings.weatherPlace.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                )
+            }
+            TextButton(onClick = onSetPlace) { Text(if (vm.settings.weatherPlace.isBlank()) "Instellen" else "Wijzigen") }
         }
 
         SectionTitle("Algemeen")

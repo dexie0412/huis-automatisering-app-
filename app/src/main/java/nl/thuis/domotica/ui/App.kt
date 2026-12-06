@@ -46,6 +46,8 @@ fun ThuisApp(vm: HomeViewModel) {
     var editing by remember { mutableStateOf<Device?>(null) }
     var adding by remember { mutableStateOf(false) }
     var manualProtocol by remember { mutableStateOf<Protocol?>(null) }
+    var weatherOpen by remember { mutableStateOf(false) }
+    var placeOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
 
@@ -65,15 +67,21 @@ fun ThuisApp(vm: HomeViewModel) {
     ) { pad ->
         val m = Modifier.padding(pad)
         when (tab) {
-            0 -> HomeScreen(vm, m, onAdd = { adding = true }, onOpen = { sheetId = it.id })
+            0 -> HomeScreen(
+                vm, m, onAdd = { adding = true }, onOpen = { sheetId = it.id },
+                onWeather = { weatherOpen = true }, onSetPlace = { placeOpen = true },
+            )
             1 -> ScenesScreen(vm, m)
-            else -> SettingsScreen(vm, m, onAdd = { adding = true })
+            else -> SettingsScreen(vm, m, onAdd = { adding = true }, onSetPlace = { placeOpen = true })
         }
     }
 
     vm.device(sheetId)?.let { d ->
         DeviceSheet(d, vm, onDismiss = { sheetId = null }, onEdit = { sheetId = null; editing = d })
     }
+
+    if (weatherOpen) WeatherSheet(vm, onDismiss = { weatherOpen = false }, onChangePlace = { weatherOpen = false; placeOpen = true })
+    if (placeOpen) PlaceDialog(vm, onDismiss = { placeOpen = false })
 
     if (adding) {
         AddDeviceFlow(vm, onClose = { adding = false }, onManual = { p -> adding = false; manualProtocol = p })

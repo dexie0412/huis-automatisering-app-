@@ -22,12 +22,17 @@ class Store(context: Context) {
         hueUser = prefs.getString("hueUser", "") ?: "",
         goveeKey = prefs.getString("goveeKey", "") ?: "",
         solarEdgeKey = prefs.getString("solarEdgeKey", "") ?: "",
+        weatherPlace = prefs.getString("weatherPlace", "") ?: "",
+        weatherLat = prefs.getString("weatherLat", null)?.toDoubleOrNull(),
+        weatherLon = prefs.getString("weatherLon", null)?.toDoubleOrNull(),
     )
 
     fun saveSettings(s: Settings) = prefs.edit()
         .putString("haUrl", s.haUrl).putString("haToken", s.haToken).putInt("pollSeconds", s.pollSeconds)
         .putString("hueBridge", s.hueBridge).putString("hueUser", s.hueUser)
-        .putString("goveeKey", s.goveeKey).putString("solarEdgeKey", s.solarEdgeKey).apply()
+        .putString("goveeKey", s.goveeKey).putString("solarEdgeKey", s.solarEdgeKey)
+        .putString("weatherPlace", s.weatherPlace)
+        .putString("weatherLat", s.weatherLat?.toString()).putString("weatherLon", s.weatherLon?.toString()).apply()
 
     private fun <T> parse(json: String?, f: (org.json.JSONObject) -> T): List<T> = runCatching {
         val arr = JSONArray(json ?: "[]")

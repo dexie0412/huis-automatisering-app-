@@ -3,16 +3,17 @@
 Een eenvoudige, Nederlandstalige app om je slimme apparaten thuis te bedienen.
 
 <p>
-<img src="screenshots/6-lampen-aan.png" width="200">
+<img src="screenshots/8-weer-thuis.png" width="200">
 <img src="screenshots/2-bediening.png" width="200">
 <img src="screenshots/3-toevoegen.png" width="200">
-<img src="screenshots/4-scenes.png" width="200">
+<img src="screenshots/9-weerbericht.png" width="200">
 </p>
 
 ## Functies
 - Startscherm met favorieten en tegels per kamer – tik om te schakelen, veeg om te dimmen
 - Bedieningspaneel (tegel ingedrukt houden) met helderheid, kleur, thermostaat en zonnepanelen
 - Apparaten toevoegen en koppelen via de **+**: Hue-bridge wordt automatisch gevonden en gekoppeld
+- Het weer in je woonplaats op het startscherm, met verwachting per uur en per dag (Open-Meteo, geen account nodig)
 - "Alles uit" per huis of per kamer
 - Scènes: meerdere apparaten met één tik aan/uit (bijv. *Filmavond*, *Welterusten*)
 - Automatisch verversen van de status (instelbaar)

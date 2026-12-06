@@ -82,6 +82,34 @@ class ScreenshotTest {
         captureScreen("../screenshots/7-hue-zoeken.png")
     }
 
+    private fun fakeWeather(vm: HomeViewModel) {
+        vm.persist(vm.settings.copy(weatherPlace = "Zwolle", weatherLat = 52.51, weatherLon = 6.09))
+        val now = java.time.LocalDateTime.now().withMinute(0)
+        val codes = listOf(2, 2, 3, 61, 63, 61, 3, 2, 1, 0, 0, 1)
+        vm.weather = Weather(
+            place = "Zwolle", temp = 7.4, feels = 4.1, humidity = 82, precipitation = 0.0, code = 2,
+            windKmh = 18.0, windDir = 225, isDay = true,
+            hours = (0 until 24).map { i ->
+                HourWeather(now.plusHours(i.toLong()), 7.4 - i * 0.2, codes[i % codes.size], listOf(0, 10, 40, 70, 60, 20)[i % 6], (now.hour + i) % 24 in 8..16)
+            },
+            days = (0 until 7).map { i ->
+                val d = java.time.LocalDate.now().plusDays(i.toLong())
+                DayWeather(d, listOf(2, 61, 80, 3, 0, 71, 1)[i], 8.0 + i % 3, 2.0 - i % 4, 1.2, listOf(40, 80, 60, 20, 0, 50, 10)[i],
+                    d.atTime(8, 31), d.atTime(16, 29), 1.0)
+            },
+        )
+    }
+
+    @Test fun weer() {
+        val vm = app()
+        fakeWeather(vm)
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("../screenshots/8-weer-thuis.png")
+        rule.onNodeWithText("Half bewolkt").performClick()
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("../screenshots/9-weerbericht.png")
+    }
+
     private fun captureScreen(path: String) =
         com.github.takahirom.roborazzi.captureScreenRoboImage(path)
 

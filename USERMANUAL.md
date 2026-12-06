@@ -16,7 +16,8 @@ toevoegt. Je hebt geen technische kennis nodig.
 7. [Shelly, Tasmota en andere apparaten met de hand toevoegen](#7-shelly-tasmota-en-andere-apparaten-met-de-hand-toevoegen)
 8. [Apparaten bewerken, verplaatsen of verwijderen](#8-apparaten-bewerken-verplaatsen-of-verwijderen)
 9. [Scènes maken](#9-scènes-maken)
-10. [Problemen oplossen](#10-problemen-oplossen)
+10. [Het weer bij jou thuis](#10-het-weer-bij-jou-thuis)
+11. [Problemen oplossen](#11-problemen-oplossen)
 
 ---
 
@@ -227,7 +228,25 @@ Met een scène zet je met één tik meerdere apparaten tegelijk aan of uit, bijv
 
 ---
 
-## 10. Problemen oplossen
+## 10. Het weer bij jou thuis
+
+Bovenaan het startscherm staat een weerkaart met de temperatuur, het weer, de hoogste en laagste
+temperatuur van vandaag, de kans op regen en de wind.
+
+1. Tik op de kaart **Weer bij jou thuis** (of ga naar **Instellingen → Weer → Instellen**).
+2. Typ je woonplaats, bijvoorbeeld `Zwolle`, en tik op **Zoek**.
+3. Tik op de juiste plaats in de lijst. Het weer verschijnt meteen.
+
+**Tik op de weerkaart** voor het uitgebreide weerbericht: hoe warm het voelt, luchtvochtigheid,
+wind (met windkracht), neerslag, UV-index, zonsopkomst en -ondergang, het weer per uur voor de
+komende 24 uur en de verwachting voor de komende dagen.
+
+Het weer wordt elke 15 minuten bijgewerkt. Je hebt geen account nodig; de gegevens komen van
+[Open-Meteo](https://open-meteo.com). Een andere plaats kiezen? Tik in het weerbericht op **Wijzigen**.
+
+---
+
+## 11. Problemen oplossen
 
 | Probleem | Oplossing |
 |---|---|
@@ -240,6 +259,8 @@ Met een scène zet je met één tik meerdere apparaten tegelijk aan of uit, bijv
 | SolarEdge: "geen toegang" | Controleer de API-sleutel en het Site-ID. |
 | SolarEdge: "dagelijkse limiet bereikt" | SolarEdge staat 300 verzoeken per dag toe. Wacht tot de volgende dag. |
 | Home Assistant: "Geen toegang (controleer het token)" | Maak een nieuw langlevend token aan en plak het opnieuw. |
+| Weer: "Geen plaats gevonden" | Controleer de spelling, of probeer een grotere plaats in de buurt. |
+| Weer: "niet beschikbaar" | Controleer je internetverbinding en tik op de kaart om het opnieuw te proberen. |
 | De stand ververst te langzaam of te vaak | Pas het aantal seconden aan bij **Instellingen → Algemeen**. |
 
 Kom je er niet uit? Maak een **[issue](../../issues)** aan in deze repository en beschrijf

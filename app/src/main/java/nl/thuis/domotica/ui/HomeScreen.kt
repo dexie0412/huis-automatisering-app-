@@ -63,7 +63,10 @@ import nl.thuis.domotica.HomeViewModel
 import kotlin.math.roundToInt
 
 @Composable
-fun HomeScreen(vm: HomeViewModel, modifier: Modifier, onAdd: () -> Unit, onOpen: (Device) -> Unit) {
+fun HomeScreen(
+    vm: HomeViewModel, modifier: Modifier, onAdd: () -> Unit, onOpen: (Device) -> Unit,
+    onWeather: () -> Unit, onSetPlace: () -> Unit,
+) {
     val favorites = vm.devices.filter { it.favorite }
     val byRoom = vm.devices.groupBy { it.room.ifBlank { "Overig" } }.toSortedMap()
 
@@ -75,6 +78,7 @@ fun HomeScreen(vm: HomeViewModel, modifier: Modifier, onAdd: () -> Unit, onOpen:
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) { Header(vm, onAdd) }
+        item(span = { GridItemSpan(maxLineSpan) }) { WeatherCard(vm, onWeather, onSetPlace) }
         item(span = { GridItemSpan(maxLineSpan) }) { StatusChips(vm) }
 
         if (vm.devices.isEmpty()) {

@@ -113,6 +113,9 @@ data class Settings(
     val hueUser: String = "",
     val goveeKey: String = "",
     val solarEdgeKey: String = "",
+    val weatherPlace: String = "",
+    val weatherLat: Double? = null,
+    val weatherLon: Double? = null,
 )
 
 /** Iets dat uit een koppeling (Home Assistant, Hue, Govee, SolarEdge) geïmporteerd kan worden. */

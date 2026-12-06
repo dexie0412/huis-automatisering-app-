@@ -25,6 +25,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val busy = mutableStateMapOf<String, Boolean>()
     var settings by mutableStateOf(store.loadSettings()); private set
     var refreshing by mutableStateOf(false); private set
+    var weather by mutableStateOf<Weather?>(null); internal set
+    var weatherError by mutableStateOf<String?>(null); private set
+    var weatherLoading by mutableStateOf(false); private set
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
 
     private val controller = DeviceController { settings }
@@ -61,6 +64,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         pollJob?.cancel()
         pollJob = viewModelScope.launch {
             while (isActive) {
+                if (weatherStale()) launch { loadWeather() }
                 refreshAllNow()
                 delay(settings.pollSeconds.coerceAtLeast(3) * 1000L)
             }
@@ -71,8 +75,34 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         pollJob?.cancel(); pollJob = null
     }
 
+    // ---------- weer ----------
+
+    private fun weatherStale() = settings.weatherLat != null &&
+        (weather == null || System.currentTimeMillis() - (weather?.fetchedAt ?: 0) > 15 * 60_000)
+
+    private suspend fun loadWeather() {
+        val lat = settings.weatherLat ?: return
+        val lon = settings.weatherLon ?: return
+        weatherLoading = true
+        runCatching { WeatherService.forecast(settings.weatherPlace, lat, lon) }
+            .onSuccess { weather = it; weatherError = null }
+            .onFailure { weatherError = it.message ?: "Weer ophalen mislukt" }
+        weatherLoading = false
+    }
+
+    fun refreshWeather() = viewModelScope.launch { loadWeather() }
+
+    suspend fun searchPlaces(q: String): Result<List<Place>> = runCatching { WeatherService.search(q) }
+
+    fun setPlace(p: Place) {
+        persist(settings.copy(weatherPlace = p.name, weatherLat = p.lat, weatherLon = p.lon))
+        weather = null
+        refreshWeather()
+    }
+
     fun refresh() = viewModelScope.launch {
         refreshing = true
+        if (settings.weatherLat != null) launch { loadWeather() }
         refreshAllNow()
         refreshing = false
     }

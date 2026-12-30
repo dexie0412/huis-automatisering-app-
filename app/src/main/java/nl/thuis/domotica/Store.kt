@@ -8,6 +8,8 @@ class Store(context: Context) {
 
     val firstRun get() = !prefs.contains("devices")
 
+    fun clearAll() = prefs.edit().clear().apply()
+
     fun loadDevices(): List<Device> = parse(prefs.getString("devices", "[]")) { Device.fromJson(it) }
     fun saveDevices(list: List<Device>) = prefs.edit().putString("devices", list.toJsonArray().toString()).apply()
 

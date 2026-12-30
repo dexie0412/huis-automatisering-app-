@@ -30,6 +30,20 @@ toevoegt. Je hebt geen technische kennis nodig.
    *apps uit onbekende bronnen* wilt toestaan. Sta dit toe voor je browser of bestandsbeheerder.
 4. Tik op **Installeren**.
 
+### Account aanmaken
+Bij de eerste start zie je het **welkomstscherm**.
+1. Tik op **Account aanmaken**.
+2. Vul je naam, e-mailadres en een wachtwoord van minstens 8 tekens in.
+3. Tik op **Account aanmaken**. Je komt meteen in de app.
+
+Je account wordt **alleen op je telefoon** bewaard; er gaat niets naar internet. Je blijft
+ingelogd tot je zelf uitlogt via **Instellingen → Account → Uitloggen**. Daar kun je ook je
+wachtwoord wijzigen.
+
+> **Wachtwoord vergeten?** Omdat het account alleen op je telefoon staat, kan het wachtwoord niet
+> per e-mail worden hersteld. Tik op het inlogscherm op **Wachtwoord vergeten? → Opnieuw instellen**.
+> Je account, apparaten, koppelingen en scènes worden dan gewist en je begint opnieuw.
+
 **Bijwerken:** download de nieuwste APK en installeer die op dezelfde manier. Je apparaten en
 instellingen blijven bewaard.
 

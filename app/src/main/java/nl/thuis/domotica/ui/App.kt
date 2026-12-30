@@ -40,6 +40,10 @@ private val tabs = listOf(
 
 @Composable
 fun ThuisApp(vm: HomeViewModel) {
+    if (!vm.loggedIn) {
+        AuthFlow(vm)
+        return
+    }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val snackbar = remember { SnackbarHostState() }
     var sheetId by remember { mutableStateOf<String?>(null) }

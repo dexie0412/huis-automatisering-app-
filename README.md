@@ -10,6 +10,7 @@ Een eenvoudige, Nederlandstalige app om je slimme apparaten thuis te bedienen.
 </p>
 
 ## Functies
+- Welkomstscherm met eigen account (lokaal op de telefoon, wachtwoord veilig gehasht)
 - Startscherm met favorieten en tegels per kamer – tik om te schakelen, veeg om te dimmen
 - Bedieningspaneel (tegel ingedrukt houden) met helderheid, kleur, thermostaat en zonnepanelen
 - Apparaten toevoegen en koppelen via de **+**: Hue-bridge wordt automatisch gevonden en gekoppeld

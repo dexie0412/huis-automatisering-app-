@@ -40,16 +40,43 @@ import nl.thuis.domotica.BuildConfig
 import nl.thuis.domotica.HomeViewModel
 import nl.thuis.domotica.Protocol
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(vm: HomeViewModel, modifier: Modifier, onAdd: () -> Unit, onSetPlace: () -> Unit) {
     var poll by remember(vm.settings.pollSeconds) { mutableStateOf(vm.settings.pollSeconds.toString()) }
     var confirm by remember { mutableStateOf<Brand?>(null) }
+    var changePw by remember { mutableStateOf(false) }
+    var wipe by remember { mutableStateOf(false) }
 
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text("Instellingen", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 36.dp, bottom = 8.dp))
+
+        vm.account?.let { a ->
+            SectionTitle("Account")
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(16.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                        Text(a.name.take(1).uppercase(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleLarge)
+                    }
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        Text(a.name, style = MaterialTheme.typography.titleMedium)
+                        Text(a.email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp),
+                ) {
+                    OutlinedButton(onClick = { vm.logout() }) { Text("Uitloggen") }
+                    OutlinedButton(onClick = { changePw = true }) { Text("Wachtwoord wijzigen") }
+                    TextButton(onClick = { wipe = true }) { Text("Alles wissen", color = MaterialTheme.colorScheme.error) }
+                }
+            }
+        }
 
         SectionTitle("Koppelingen")
         listOf(Brand.HUE, Brand.GOVEE, Brand.SOLAREDGE, Brand.HOME_ASSISTANT).forEach { b ->
@@ -123,6 +150,17 @@ fun SettingsScreen(vm: HomeViewModel, modifier: Modifier, onAdd: () -> Unit, onS
         )
     }
 
+    if (changePw) ChangePasswordDialog(vm) { changePw = false }
+    if (wipe) {
+        AlertDialog(
+            onDismissRequest = { wipe = false },
+            title = { Text("Alles wissen?") },
+            text = { Text("Je account, apparaten, koppelingen (ook API-sleutels) en scènes worden van deze telefoon verwijderd. Dit kun je niet ongedaan maken.") },
+            confirmButton = { TextButton(onClick = { wipe = false; vm.resetAll() }) { Text("Alles wissen", color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { wipe = false }) { Text("Annuleren") } },
+        )
+    }
+
     confirm?.let { b ->
         AlertDialog(
             onDismissRequest = { confirm = null },
@@ -139,3 +177,39 @@ private fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp, start = 4.dp))
 }
 
+
+@Composable
+private fun ChangePasswordDialog(vm: HomeViewModel, onDone: () -> Unit) {
+    var old by remember { mutableStateOf("") }
+    var new by remember { mutableStateOf("") }
+    var repeat by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text("Wachtwoord wijzigen") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    Triple("Huidig wachtwoord", old) { v: String -> old = v },
+                    Triple("Nieuw wachtwoord", new) { v: String -> new = v },
+                    Triple("Herhaal nieuw wachtwoord", repeat) { v: String -> repeat = v },
+                ).forEach { (label, value, set) ->
+                    OutlinedTextField(
+                        value, set, label = { Text(label) }, singleLine = true,
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                error = vm.changePassword(old, new, repeat)
+                if (error == null) onDone()
+            }) { Text("Opslaan") }
+        },
+        dismissButton = { TextButton(onClick = onDone) { Text("Annuleren") } },
+    )
+}

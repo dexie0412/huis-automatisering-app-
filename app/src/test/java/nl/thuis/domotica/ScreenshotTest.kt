@@ -25,6 +25,7 @@ class ScreenshotTest {
 
     private fun app(): HomeViewModel {
         val vm = HomeViewModel(ApplicationProvider.getApplicationContext())
+        vm.register("Sam", "sam@example.com", "welkom123", "welkom123")
         rule.setContent { ThuisTheme { ThuisApp(vm) } }
         vm.refresh()
         rule.waitForIdle()
@@ -80,6 +81,25 @@ class ScreenshotTest {
         rule.waitUntil(15_000) { rule.onAllNodes(androidx.compose.ui.test.hasText("Volgende")).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
         captureScreen("../screenshots/7-hue-zoeken.png")
+    }
+
+    @Test fun welkom() {
+        val vm = HomeViewModel(ApplicationProvider.getApplicationContext())
+        rule.setContent { ThuisTheme { ThuisApp(vm) } }
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("../screenshots/10-welkom.png")
+        rule.onNodeWithText("Account aanmaken").performClick()
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("../screenshots/11-account-aanmaken.png")
+    }
+
+    @Test fun inloggen() {
+        val vm = HomeViewModel(ApplicationProvider.getApplicationContext())
+        vm.register("Sam", "sam@example.com", "welkom123", "welkom123")
+        vm.logout()
+        rule.setContent { ThuisTheme { ThuisApp(vm) } }
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("../screenshots/12-inloggen.png")
     }
 
     private fun fakeWeather(vm: HomeViewModel) {

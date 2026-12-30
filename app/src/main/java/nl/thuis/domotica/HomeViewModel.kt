@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val store = Store(app)
+    private val accounts = AccountStore(app)
 
     val devices = mutableStateListOf<Device>()
     val scenes = mutableStateListOf<Scene>()
@@ -25,6 +26,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val busy = mutableStateMapOf<String, Boolean>()
     var settings by mutableStateOf(store.loadSettings()); private set
     var refreshing by mutableStateOf(false); private set
+    var account by mutableStateOf(accounts.account); private set
+    var loggedIn by mutableStateOf(accounts.loggedIn); private set
     var weather by mutableStateOf<Weather?>(null); internal set
     var weatherError by mutableStateOf<String?>(null); private set
     var weatherLoading by mutableStateOf(false); private set
@@ -34,26 +37,68 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private var pollJob: Job? = null
 
     init {
-        if (store.firstRun) {
-            devices += listOf(
-                Device(name = "Plafondlamp", room = "Woonkamer", kind = DeviceKind.LIGHT, protocol = Protocol.DEMO, dimmable = true, colorable = true, favorite = true),
-                Device(name = "Leeslamp", room = "Woonkamer", kind = DeviceKind.LIGHT, protocol = Protocol.DEMO),
-                Device(name = "Koffiezetapparaat", room = "Keuken", kind = DeviceKind.PLUG, protocol = Protocol.DEMO),
-                Device(name = "Thermostaat", room = "Woonkamer", kind = DeviceKind.CLIMATE, protocol = Protocol.DEMO, favorite = true),
-                Device(name = "Rolluik", room = "Slaapkamer", kind = DeviceKind.COVER, protocol = Protocol.DEMO),
-                Device(name = "Buitentemperatuur", room = "Tuin", kind = DeviceKind.SENSOR, protocol = Protocol.DEMO),
-                Device(name = "Zonnepanelen", room = "Dak", kind = DeviceKind.SOLAR, protocol = Protocol.DEMO),
-            )
-            store.saveDevices(devices)
-            val lamp = devices[0].id
-            val leeslamp = devices[1].id
-            scenes += Scene(name = "Filmavond", actions = mapOf(lamp to false, leeslamp to true))
-            scenes += Scene(name = "Welterusten", actions = devices.filter { it.kind.toggleable && it.kind != DeviceKind.CLIMATE }.associate { it.id to false })
-            store.saveScenes(scenes)
-        } else {
+        if (store.firstRun) seedDemo() else {
             devices += store.loadDevices()
             scenes += store.loadScenes()
         }
+    }
+
+    private fun seedDemo() {
+        devices += listOf(
+            Device(name = "Plafondlamp", room = "Woonkamer", kind = DeviceKind.LIGHT, protocol = Protocol.DEMO, dimmable = true, colorable = true, favorite = true),
+            Device(name = "Leeslamp", room = "Woonkamer", kind = DeviceKind.LIGHT, protocol = Protocol.DEMO),
+            Device(name = "Koffiezetapparaat", room = "Keuken", kind = DeviceKind.PLUG, protocol = Protocol.DEMO),
+            Device(name = "Thermostaat", room = "Woonkamer", kind = DeviceKind.CLIMATE, protocol = Protocol.DEMO, favorite = true),
+            Device(name = "Rolluik", room = "Slaapkamer", kind = DeviceKind.COVER, protocol = Protocol.DEMO),
+            Device(name = "Buitentemperatuur", room = "Tuin", kind = DeviceKind.SENSOR, protocol = Protocol.DEMO),
+            Device(name = "Zonnepanelen", room = "Dak", kind = DeviceKind.SOLAR, protocol = Protocol.DEMO),
+        )
+        store.saveDevices(devices)
+        val lamp = devices[0].id
+        val leeslamp = devices[1].id
+        scenes += Scene(name = "Filmavond", actions = mapOf(lamp to false, leeslamp to true))
+        scenes += Scene(name = "Welterusten", actions = devices.filter { it.kind.toggleable && it.kind != DeviceKind.CLIMATE }.associate { it.id to false })
+        store.saveScenes(scenes)
+    }
+
+    // ---------- account ----------
+
+    /** Maakt het account aan; geeft een foutmelding of null. */
+    fun register(name: String, email: String, password: String, repeat: String): String? {
+        AccountStore.validate(name, email, password, repeat)?.let { return it }
+        accounts.create(name, email, password)
+        account = accounts.account
+        loggedIn = true
+        return null
+    }
+
+    fun login(email: String, password: String): Boolean {
+        val ok = accounts.check(email, password)
+        if (ok) { accounts.loggedIn = true; loggedIn = true }
+        return ok
+    }
+
+    fun logout() {
+        accounts.loggedIn = false
+        loggedIn = false
+    }
+
+    fun changePassword(old: String, new: String, repeat: String): String? {
+        val a = account ?: return "Geen account"
+        if (!accounts.check(a.email, old)) return "Je huidige wachtwoord klopt niet"
+        if (new.length < 8) return "Je nieuwe wachtwoord moet minstens 8 tekens hebben"
+        if (new != repeat) return "De nieuwe wachtwoorden zijn niet hetzelfde"
+        accounts.changePassword(new)
+        return null
+    }
+
+    /** Wist het account en alle gegevens van de app (apparaten, koppelingen, scènes). */
+    fun resetAll() {
+        accounts.clear(); store.clearAll()
+        devices.clear(); scenes.clear(); states.clear(); busy.clear()
+        settings = Settings(); weather = null; weatherError = null
+        account = null; loggedIn = false
+        seedDemo()
     }
 
     val rooms: List<String> get() = devices.map { it.room.ifBlank { "Overig" } }.distinct().sorted()
